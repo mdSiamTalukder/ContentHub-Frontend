@@ -1,17 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Calendar,
   Image as ImageIcon,
-  Pencil,
   Tag,
-  Trash2,
   UserRound,
 } from "lucide-react";
-import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
-import PrimaryButton from "../../components/ui/PrimaryButton";
 import SecondaryButton from "../../components/ui/SecondaryButton";
 import { useAuth } from "../../context/useAuth";
 import { postService } from "../../services/postService";
@@ -52,16 +48,12 @@ function PostImage({ post }: { post: Post }) {
 
 export default function PostDetailsPage() {
   const { postId } = useParams<{ postId: string }>();
-  const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   function retry() {
     setLoading(true);
@@ -102,20 +94,6 @@ export default function PostDetailsPage() {
     };
   }, [postId, reloadKey, isAuthenticated]);
 
-  async function handleDelete() {
-    if (!postId) return;
-    setDeleting(true);
-    setActionError(null);
-    try {
-      await postService.remove(postId);
-      navigate("/posts", { replace: true });
-    } catch (err: unknown) {
-      setActionError(getApiErrorMessage(err, "Unable to delete the post."));
-      setDeleting(false);
-      setDeleteOpen(false);
-    }
-  }
-
   if (loading) {
     return (
       <div className="mx-auto max-w-4xl rounded-lg border border-line bg-white px-5 py-4 text-sm text-slate-500">
@@ -150,8 +128,6 @@ export default function PostDetailsPage() {
     );
   }
 
-  const isOwner = isAuthenticated && user?.username === post.username;
-
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -181,26 +157,7 @@ export default function PostDetailsPage() {
             </span>
           </div>
         </div>
-
-        {isOwner && (
-          <div className="flex shrink-0 flex-wrap gap-3">
-            <SecondaryButton to={`/posts/${post._id}/edit`} variant="outline">
-              <Pencil size={16} />
-              Edit
-            </SecondaryButton>
-            <SecondaryButton variant="danger" onClick={() => setDeleteOpen(true)}>
-              <Trash2 size={16} />
-              Delete
-            </SecondaryButton>
-          </div>
-        )}
       </div>
-
-      {actionError && (
-        <div className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {actionError}
-        </div>
-      )}
 
       <div className="space-y-6 rounded-lg border border-line bg-white p-5 sm:p-6">
         <PostImage post={post} />
@@ -241,30 +198,7 @@ export default function PostDetailsPage() {
             {post.body}
           </div>
         </div>
-
-        {isOwner && (
-          <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-            <PrimaryButton to={`/posts/${post._id}/edit`}>
-              <Pencil size={16} />
-              Edit Post
-            </PrimaryButton>
-            <SecondaryButton variant="danger" onClick={() => setDeleteOpen(true)}>
-              <Trash2 size={16} />
-              Delete Post
-            </SecondaryButton>
-          </div>
-        )}
       </div>
-
-      <ConfirmDialog
-        open={deleteOpen}
-        title="Delete post"
-        message={`Are you sure you want to delete “${post.title}”?`}
-        confirmLabel="Delete post"
-        loading={deleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteOpen(false)}
-      />
     </div>
   );
 }
